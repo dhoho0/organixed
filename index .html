@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>Aura OS Ultimate | Neural Health</title>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/14.0.0/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark">
+
+    <div id="liquid-layer"></div>
+
+    <div class="neural-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
+
+    <div id="auth-layer">
+        <div class="glass-panel login-card">
+            <div class="brand-header">
+                <i data-lucide="dna" class="brand-icon"></i>
+                <h1>Aura OS</h1>
+            </div>
+            <p class="subtext">Biological Intelligence System v3.0</p>
+            <div class="input-group">
+                <input type="text" id="user-name" placeholder="Identity Name" autocomplete="off">
+                <button id="init-btn">INITIALIZE</button>
+            </div>
+            <div class="status-line" id="loader">
+                <i data-lucide="loader-2" class="spin"></i> <span id="load-text">Loading Tensor Weights...</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-overlay" class="hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Profile & Settings</h3>
+                <button class="close-btn" onclick="toggleModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <label>Display Name</label>
+                <input type="text" id="edit-name" class="modal-input">
+                
+                <label>Step Goal</label>
+                <div class="goal-editor">
+                    <button onclick="adjGoal(-500)">-</button>
+                    <span id="goal-val">10000</span>
+                    <button onclick="adjGoal(500)">+</button>
+                </div>
+
+                <label>System Language</label>
+                <select id="lang-select" class="modal-input" onchange="changeLang()">
+                    <option value="en">English (US)</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="jp">日本語</option>
+                </select>
+
+                <div class="toggle-row">
+                    <span>Dark Mode</span>
+                    <button id="theme-btn" class="theme-toggle"></button>
+                </div>
+            </div>
+            <button class="save-btn" onclick="saveProfile()">Save Changes</button>
+        </div>
+    </div>
+
+    <main id="app-shell" class="hidden">
+        <header>
+            <div class="profile" onclick="toggleModal()">
+                <div class="avatar" id="avatar-letter">A</div>
+                <div class="greet-box">
+                    <span class="greet-time" data-i18n="greeting">System Online</span>
+                    <h2 id="display-name">Guest</h2>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="icon-btn" id="cam-trigger"><i data-lucide="camera"></i></button>
+                <button class="icon-btn" onclick="toggleModal()"><i data-lucide="settings-2"></i></button>
+            </div>
+        </header>
+
+        <div class="bento-grid">
+            <div class="card ring-card">
+                <div class="card-header">
+                    <h3 data-i18n="activity">Activity</h3>
+                    <i data-lucide="footprints" class="accent-icon"></i>
+                </div>
+                <div class="ring-container">
+                    <canvas id="activity-chart" width="200" height="200"></canvas>
+                    <div class="center-stat">
+                        <span id="step-count">0</span>
+                        <small data-i18n="steps">STEPS</small>
+                    </div>
+                </div>
+                <div class="ring-legend">
+                    <span id="step-goal-display">Goal: 10,000</span>
+                </div>
+            </div>
+
+            <div class="card course-card">
+                <div class="card-header">
+                    <h3 data-i18n="courses">Training Courses</h3>
+                    <i data-lucide="dumbbell" class="green-icon"></i>
+                </div>
+                <div class="course-list" id="course-grid">
+                    </div>
+            </div>
+
+            <div class="card vision-card" id="vision-panel">
+                <div class="card-header">
+                    <h3 data-i18n="vision">Aura Vision</h3>
+                    <span class="badge ai">TF.JS PRO</span>
+                </div>
+                <div class="vision-content">
+                    <div id="cam-placeholder">
+                        <i data-lucide="scan-face"></i>
+                        <p data-i18n="vision_prompt">Activate Neural Camera</p>
+                        <button class="glass-btn" onclick="startVision()">Initialize</button>
+                    </div>
+                    <video id="webcam" autoplay playsinline muted class="hidden"></video>
+                    <canvas id="pose-overlay" class="hidden"></canvas>
+                    <div id="rep-counter" class="hidden">0</div>
+                </div>
+            </div>
+
+            <div class="card ai-card">
+                <div class="card-header">
+                    <h3 data-i18n="ai_assistant">Aura Intelligence</h3>
+                    <span class="badge ai" id="ai-status">READY</span>
+                </div>
+                <div class="chat-interface">
+                    <div class="chat-history" id="chat-box">
+                        <div class="msg ai-msg">
+                            Systems nominal. I can calculate complex equations, analyze medical queries, and track biometrics.
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="ai-input" placeholder="Ask anything..." autocomplete="off">
+                        <button id="send-ai"><i data-lucide="send"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
